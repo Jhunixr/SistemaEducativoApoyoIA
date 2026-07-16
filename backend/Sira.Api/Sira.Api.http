@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:5090
+@token = REPLACE_AFTER_LOGIN
+
+### Estado de la API
+GET {{baseUrl}}/health
+
+### Iniciar sesión (clave demo: 123456)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "U22345678",
+  "password": "123456",
+  "role": "Estudiante"
+}
+
+### Cursos del usuario
+GET {{baseUrl}}/api/courses
+Authorization: Bearer {{token}}
+
+### Tareas del usuario
+GET {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+
+### Calendario
+GET {{baseUrl}}/api/calendar
+Authorization: Bearer {{token}}
+
+### Materiales
+GET {{baseUrl}}/api/materials
+Authorization: Bearer {{token}}
+
+### Mensajes
+GET {{baseUrl}}/api/messages
+Authorization: Bearer {{token}}
+
+### Enviar un mensaje
+POST {{baseUrl}}/api/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "recipient": "Mg. Carlos Mendoza",
+  "subject": "Consulta de la tarea",
+  "content": "¿Podría revisar mi avance antes de la entrega?"
+}
+
+### Consultar a SIRA-IA
+POST {{baseUrl}}/api/ai/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "message": "Ayúdame a crear una estructura para la tarea del informe final",
+  "courseId": 1
+}
