@@ -5,241 +5,539 @@ import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, PasswordModule, CardModule, MessageModule],
+  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, PasswordModule, MessageModule],
   template: `
-    <div class="login-container">
-      <div class="login-left">
-        <div class="left-content">
-          <div class="brand-section">
-            <div class="brand-logo">
-              <span class="logo-plus">+</span>
-            </div>
-            <h1 class="brand-title">TP+Class</h1>
-            <p class="brand-subtitle">Tu plataforma académica inteligente</p>
-          </div>
-          <div class="feature-cards">
-            <div class="feature-card" style="transform: translateX(-8px) rotate(-1deg);">
-              <span class="feature-icon">📚</span>
-              <span class="feature-label">Cursos virtuales</span>
-            </div>
-            <div class="feature-card" style="transform: translateX(10px) rotate(1.5deg);">
-              <span class="feature-icon">🤖</span>
-              <span class="feature-label">Asistente SIRA-IA</span>
-            </div>
-            <div class="feature-card" style="transform: translateX(-4px);">
-              <span class="feature-icon">📊</span>
-              <span class="feature-label">Dashboard interactivo</span>
+    <main class="login-page">
+      <section class="login-card" aria-label="Inicio de sesion">
+        <aside class="brand-panel">
+          <div class="brand-top">
+            <div class="brand-mark">+</div>
+            <div class="brand-name">
+              <h1>UTP+Class</h1>
+              <p>Plataforma académica inteligente</p>
             </div>
           </div>
-          <div class="brand-footer">© 2026 UTP+Class. Todos los derechos reservados.</div>
-        </div>
-      </div>
-      <div class="login-right">
-        <p-card styleClass="login-card">
-          <div class="card-header">
-            <div class="avatar-circle">
+
+          <div class="brand-copy">
+            <span class="eyebrow">Aula virtual</span>
+            <h2>Organiza tus cursos y tareas en un solo lugar.</h2>
+            <p>Accede al dashboard, revisa actividades y consulta a SIRA-IA sin salir de tu espacio académico.</p>
+          </div>
+
+          <div class="metric-row">
+            <div class="metric">
+              <strong>6</strong>
+              <span>Cursos</span>
+            </div>
+            <div class="metric">
+              <strong>24/7</strong>
+              <span>SIRA-IA</span>
+            </div>
+            <div class="metric">
+              <strong>90%</strong>
+              <span>Avance</span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="form-panel">
+          <div class="form-heading">
+            <div class="heading-copy">
+              <span class="eyebrow">Bienvenido</span>
+              <h2>Iniciar sesión</h2>
+              <p>Ingresa con tus credenciales institucionales.</p>
+            </div>
+            <div class="lock-badge">
               <i class="pi pi-lock"></i>
             </div>
-            <h2 class="card-title">Iniciar Sesión</h2>
-            <p class="card-subtitle">Ingresa tus credenciales para acceder</p>
           </div>
-          <div class="form-body">
+
+          <form class="login-form" (ngSubmit)="onLogin()">
             <div class="field">
-              <label for="codigo" class="field-label">Código</label>
-              <span class="p-input-icon-left input-wrapper">
+              <label for="codigo">Código</label>
+              <div class="control">
                 <i class="pi pi-user"></i>
-                <input id="codigo" type="text" pInputText [(ngModel)]="codigo" placeholder="Ingresa tu código" class="field-input" />
-              </span>
+                <input id="codigo" name="codigo" type="text" pInputText [(ngModel)]="codigo" placeholder="U22345678" autocomplete="username" />
+              </div>
             </div>
+
             <div class="field">
-              <label for="password" class="field-label">Contraseña</label>
-              <p-password
-                id="password"
-                [(ngModel)]="password"
-                [feedback]="false"
-                [toggleMask]="true"
-                placeholder="Ingresa tu contraseña"
-                styleClass="password-field"
-                inputStyleClass="password-input"
-              ></p-password>
+              <label for="password">Contraseña</label>
+              <div class="control password-control">
+                <i class="pi pi-key"></i>
+                <p-password
+                  id="password"
+                  name="password"
+                  [(ngModel)]="password"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  placeholder="Ingresa tu contraseña"
+                  styleClass="password-field"
+                  inputStyleClass="password-input"
+                  autocomplete="current-password"
+                ></p-password>
+              </div>
             </div>
+
             <div class="field">
-              <label for="rol" class="field-label">Rol</label>
-              <select id="rol" [(ngModel)]="rol" class="field-select">
-                <option value="Estudiante">Estudiante</option>
-                <option value="Docente">Docente</option>
-                <option value="Administrador">Administrador</option>
-              </select>
+              <label for="rol">Rol</label>
+              <div class="control select-control">
+                <i class="pi pi-id-card"></i>
+                <select id="rol" name="rol" [(ngModel)]="rol">
+                  <option value="Estudiante">Estudiante</option>
+                  <option value="Docente">Docente</option>
+                  <option value="Administrador">Administrador</option>
+                </select>
+              </div>
             </div>
+
             <p-message *ngIf="error" severity="error" [text]="error" styleClass="error-msg"></p-message>
-            <button pButton type="button" label="Iniciar Sesión" class="submit-btn" [loading]="loading" (click)="onLogin()"></button>
+
+            <button
+              pButton
+              type="submit"
+              label="Iniciar sesión"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              class="submit-btn"
+              [loading]="loading"
+            ></button>
+
             <div class="demo-hint">
               <i class="pi pi-info-circle"></i>
-              Demo: <strong>U22345678</strong> / <strong>123456</strong> (Estudiante)
+              <span>Demo: <strong>U22345678</strong> / <strong>123456</strong></span>
             </div>
-          </div>
-        </p-card>
-      </div>
-    </div>
+          </form>
+        </section>
+      </section>
+    </main>
   `,
   styles: [`
-    :host { display: block; min-height: 100vh; }
-    .login-container {
-      display: flex; min-height: 100vh;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    :host {
+      display: block;
+      min-height: 100vh;
+      background: var(--bg-page);
     }
-    .login-left {
-      flex: 1;
-      background: linear-gradient(135deg, #e53935 0%, #c62828 50%, #8e0000 100%);
-      display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden; padding: 3rem;
+
+    .login-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
     }
-    .login-left::before {
-      content: ''; position: absolute;
-      width: 600px; height: 600px; border-radius: 50%;
-      background: rgba(255,255,255,0.04);
-      top: -200px; right: -150px;
-    }
-    .login-left::after {
-      content: ''; position: absolute;
-      width: 400px; height: 400px; border-radius: 50%;
-      background: rgba(255,255,255,0.04);
-      bottom: -150px; left: -100px;
-    }
-    .left-content {
-      position: relative; z-index: 2;
-      text-align: center; color: #fff;
-      max-width: 420px; width: 100%;
-    }
-    .brand-section { margin-bottom: 3rem; }
-    .brand-logo {
-      width: 84px; height: 84px; border-radius: 22px;
-      background: rgba(255,255,255,0.12);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,0.2);
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 1.5rem;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
-    }
-    .logo-plus {
-      font-size: 2.8rem; font-weight: 800; color: #fff;
-      text-shadow: 0 2px 12px rgba(0,0,0,0.15);
-    }
-    .brand-title {
-      font-size: 3rem; font-weight: 800; margin: 0 0 0.5rem;
-      letter-spacing: -0.5px;
-      text-shadow: 0 2px 16px rgba(0,0,0,0.15);
-    }
-    .brand-subtitle {
-      font-size: 1.1rem; opacity: 0.9; margin: 0;
-      font-weight: 300; letter-spacing: 0.3px;
-    }
-    .feature-cards {
-      display: flex; flex-direction: column; gap: 1rem;
-      margin-bottom: 3rem;
-    }
-    .feature-card {
-      background: rgba(255,255,255,0.1);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 12px;
-      padding: 1rem 1.25rem;
-      display: flex; align-items: center; gap: 0.85rem;
-      color: #fff; font-size: 1rem; font-weight: 500;
-      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .feature-card:hover {
-      transform: translateY(-2px) !important;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
-    }
-    .feature-icon { font-size: 1.4rem; }
-    .feature-label { font-size: 0.95rem; opacity: 0.9; }
-    .brand-footer {
-      font-size: 0.75rem; opacity: 0.5;
-    }
-    .login-right {
-      flex: 1;
-      display: flex; align-items: center; justify-content: center;
-      background: #f5f5f5; padding: 2rem;
-    }
+
     .login-card {
-      width: 100%; max-width: 420px;
-      border-radius: 16px !important;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.08) !important;
+      width: min(100%, 920px);
+      min-height: 560px;
+      display: grid;
+      grid-template-columns: minmax(300px, 0.95fr) minmax(360px, 1fr);
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
     }
-    :host ::ng-deep .login-card .p-card-body { padding: 2rem; }
-    :host ::ng-deep .login-card .p-card-content { padding: 0; }
-    .card-header {
-      text-align: center; margin-bottom: 1.5rem;
-      padding-bottom: 1.5rem;
-      border-bottom: 1px solid #f0f0f0;
+
+    .brand-panel {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      padding: 32px;
+      background: linear-gradient(135deg, #0f1a3e, #1a2d6d);
+      color: #fff;
     }
-    .avatar-circle {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: linear-gradient(135deg, #e53935, #c62828);
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 1rem;
-      box-shadow: 0 4px 16px rgba(229,57,53,0.25);
+
+    .brand-top,
+    .form-heading {
+      min-width: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
     }
-    .avatar-circle .pi-lock {
-      font-size: 1.3rem; color: #fff;
+
+    .brand-top {
+      align-items: center;
     }
-    .card-title {
-      font-size: 1.4rem; font-weight: 700;
-      color: #222; margin: 0 0 0.3rem;
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.20);
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
     }
-    .card-subtitle {
-      font-size: 0.85rem; color: #888; margin: 0;
+
+    .brand-name,
+    .heading-copy {
+      min-width: 0;
     }
-    .form-body { display: flex; flex-direction: column; gap: 1rem; }
-    .field { display: flex; flex-direction: column; gap: 0.35rem; }
-    .field-label {
-      font-size: 0.85rem; font-weight: 600; color: #444;
+
+    .brand-top h1,
+    .brand-copy h2,
+    .form-heading h2 {
+      margin: 0;
+      letter-spacing: 0;
     }
-    .input-wrapper { width: 100%; }
-    .field-input { width: 100% !important; }
-    .password-field { width: 100%; }
-    .password-input { width: 100% !important; }
-    .field-select {
-      width: 100%; padding: 0.65rem 0.9rem; border-radius: 8px;
-      border: 1px solid #d1d5db; background: #fff; font-size: 0.9rem;
-      color: #333; outline: none; transition: border-color 0.2s;
-      cursor: pointer; appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: right 0.75rem center;
+
+    .brand-top h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.1;
     }
-    .field-select:focus { border-color: #e53935; box-shadow: 0 0 0 3px rgba(229,57,53,0.1); }
-    .error-msg { width: 100%; }
-    .submit-btn { width: 100%; }
+
+    .brand-top p {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,0.72);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .brand-copy {
+      max-width: 340px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: block;
+      color: var(--color-accent);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .brand-panel .eyebrow {
+      color: #ffb4c0;
+    }
+
+    .brand-copy h2 {
+      max-width: 13ch;
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .brand-copy p {
+      margin: 14px 0 0;
+      color: rgba(255,255,255,0.74);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.14);
+      text-align: center;
+    }
+
+    .metric strong,
+    .metric span {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .metric strong {
+      font-size: 1rem;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      margin-top: 4px;
+      color: rgba(255,255,255,0.70);
+      font-size: 0.68rem;
+    }
+
+    .form-panel {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px;
+    }
+
+    .form-heading {
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+
+    .form-heading h2 {
+      color: var(--text-primary);
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .form-heading p {
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      margin: 4px 0 0;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .lock-badge {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #fff1f2;
+      color: var(--color-accent);
+    }
+
+    .login-form {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .control {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .control > .pi {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .control input,
+    .control select {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .control input {
+      padding-left: 38px;
+      padding-right: 12px;
+    }
+
+    .control select {
+      appearance: none;
+      cursor: pointer;
+      padding-left: 38px;
+      padding-right: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    .control input:focus,
+    .control select:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 3px rgba(255,66,90,0.12);
+    }
+
+    .password-field {
+      width: 100%;
+      display: block;
+    }
+
+    :host ::ng-deep .password-field .p-password,
+    :host ::ng-deep .password-field .p-inputwrapper,
+    :host ::ng-deep .password-field .p-inputtext {
+      width: 100%;
+      display: block;
+    }
+
+    :host ::ng-deep .password-field .p-inputtext {
+      height: 42px;
+      padding-left: 38px;
+      padding-right: 42px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    :host ::ng-deep .password-field .p-password-toggle-mask-icon {
+      right: 12px;
+      color: var(--text-muted);
+    }
+
+    .error-msg {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 2px;
+      border-radius: 8px;
+      background: var(--color-accent) !important;
+      border-color: var(--color-accent) !important;
+      font-weight: 800;
+    }
+
     .demo-hint {
-      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-      font-size: 0.78rem; color: #999; margin-top: 0.25rem;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.3;
+      text-align: center;
     }
-    .demo-hint .pi { font-size: 0.75rem; }
+
+    .demo-hint span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
     @media (max-width: 820px) {
-      .login-container { flex-direction: column; }
-      .login-left { padding: 2rem; min-height: auto; }
-      .brand-title { font-size: 2.2rem; }
-      .brand-section { margin-bottom: 0; }
-      .feature-cards { display: none; }
-      .brand-footer { display: none; }
-      .login-right { padding: 1.5rem; }
+      .login-page {
+        align-items: start;
+        padding: 18px;
+      }
+
+      .login-card {
+        min-height: 0;
+        grid-template-columns: 1fr;
+      }
+
+      .brand-panel {
+        padding: 22px;
+        gap: 18px;
+      }
+
+      .brand-copy h2 {
+        max-width: 100%;
+        font-size: 1.35rem;
+      }
+
+      .brand-copy p {
+        margin-top: 8px;
+      }
+
+      .form-panel {
+        padding: 24px 22px 26px;
+      }
     }
+
     @media (max-width: 480px) {
-      .login-left { padding: 1.5rem; }
-      .brand-logo { width: 60px; height: 60px; }
-      .logo-plus { font-size: 2rem; }
-      .brand-title { font-size: 1.8rem; }
-      .brand-subtitle { font-size: 0.95rem; }
+      .login-page {
+        padding: 12px;
+      }
+
+      .login-card {
+        border-radius: 12px;
+      }
+
+      .brand-panel {
+        padding: 18px;
+      }
+
+      .brand-top {
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        font-size: 1.7rem;
+      }
+
+      .brand-top h1 {
+        font-size: 1.15rem;
+      }
+
+      .brand-copy {
+        display: none;
+      }
+
+      .metric-row {
+        gap: 6px;
+      }
+
+      .metric {
+        padding: 9px 6px;
+      }
+
+      .metric strong {
+        font-size: 0.86rem;
+      }
+
+      .metric span {
+        font-size: 0.62rem;
+      }
+
+      .form-panel {
+        padding: 20px 16px 22px;
+      }
+
+      .form-heading {
+        gap: 12px;
+      }
+
+      .form-heading h2 {
+        font-size: 1.18rem;
+      }
+
+      .lock-badge {
+        width: 38px;
+        height: 38px;
+      }
     }
   `]
 })
