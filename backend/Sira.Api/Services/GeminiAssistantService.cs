@@ -3,61 +3,75 @@ using System.Text.Json;
 
 namespace Sira.Api.Services;
 
-public sealed record AssistantResult(string Answer, string? ResponseId, string Model, bool IsDemo);
+public sealed record AssistantResult(string Answer, string? ResponseId, string Model);
 
 public sealed class GeminiAssistantService(HttpClient http, IConfiguration configuration, ILogger<GeminiAssistantService> logger)
 {
-    public async Task<AssistantResult> AskAsync(int userId, string instructions, string message, CancellationToken cancellationToken)
+    public async Task<AssistantResult> AskAsync(int userId, string instructions, string message, CancellationToken cancellationToken, bool fast = false)
     {
         var apiKey = configuration["Gemini:ApiKey"];
         var model = configuration["Gemini:Model"] ?? "gemini-3.5-flash";
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            logger.LogWarning("GEMINI__APIKEY no está configurada; se devuelve una respuesta de demostración para el usuario {UserId}.", userId);
-            return new AssistantResult(DemoAnswer(message), null, model, true);
+            throw new InvalidOperationException("Gemini no está configurado. Define Gemini__ApiKey en user-secrets.");
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "interactions");
-        request.Headers.Add("x-goog-api-key", apiKey);
-        request.Content = JsonContent.Create(new
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            model,
-            system_instruction = instructions,
-            input = message,
-            store = false,
-            generation_config = new
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"models/{Uri.EscapeDataString(model)}:generateContent");
+            request.Headers.Add("x-goog-api-key", apiKey);
+            request.Content = JsonContent.Create(new
             {
-                temperature = configuration.GetValue("Gemini:Temperature", 0.4),
-                max_output_tokens = configuration.GetValue("Gemini:MaxOutputTokens", 1200)
+                systemInstruction = new { parts = new[] { new { text = instructions } } },
+                contents = new[] { new { role = "user", parts = new[] { new { text = message } } } },
+                generationConfig = new
+                {
+                    temperature = configuration.GetValue("Gemini:Temperature", 0.4),
+                    maxOutputTokens = fast ? Math.Min(configuration.GetValue("Gemini:MaxOutputTokens", 1000), 480) : configuration.GetValue("Gemini:MaxOutputTokens", 1000)
+                }
+            });
+
+            using var response = await http.SendAsync(request, cancellationToken);
+            var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                if ((response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable || response.StatusCode == System.Net.HttpStatusCode.TooManyRequests) && attempt < 2)
+                {
+                    var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMilliseconds(750 * (attempt + 1));
+                    logger.LogWarning("Gemini no está disponible ({StatusCode}); reintento {Attempt} de 2.", response.StatusCode, attempt + 1);
+                    await Task.Delay(delay, cancellationToken);
+                    continue;
+                }
+                logger.LogError("Gemini devolvió {StatusCode}: {Body}", response.StatusCode, payload.Length > 500 ? payload[..500] : payload);
+                throw new InvalidOperationException("Gemini está con alta demanda. Intenta nuevamente en unos segundos.");
             }
-        });
 
-        using var response = await http.SendAsync(request, cancellationToken);
-        var payload = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            logger.LogError("Gemini devolvió {StatusCode}: {Body}", response.StatusCode, payload.Length > 500 ? payload[..500] : payload);
-            throw new InvalidOperationException("El asistente no está disponible en este momento.");
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            var id = response.Headers.TryGetValues("x-request-id", out var values) ? values.FirstOrDefault() : null;
+            var responseModel = root.TryGetProperty("modelVersion", out var modelElement) ? modelElement.GetString() ?? model : model;
+            var answer = ExtractOutputText(root);
+            if (string.IsNullOrWhiteSpace(answer)) throw new InvalidOperationException("Gemini respondió sin texto utilizable.");
+            return new AssistantResult(answer, id, responseModel);
         }
 
-        using var document = JsonDocument.Parse(payload);
-        var root = document.RootElement;
-        var id = root.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
-        var responseModel = root.TryGetProperty("model", out var modelElement) ? modelElement.GetString() ?? model : model;
-        var answer = ExtractOutputText(root);
-        if (string.IsNullOrWhiteSpace(answer))
-        {
-            logger.LogWarning("Gemini respondió sin texto. Respuesta {ResponseId}.", id);
-            throw new InvalidOperationException("Gemini respondió sin texto utilizable.");
-        }
-
-        return new AssistantResult(answer, id, responseModel, false);
+        throw new InvalidOperationException("Gemini no está disponible en este momento.");
     }
 
     internal static string ExtractOutputText(JsonElement root)
     {
         if (root.TryGetProperty("output_text", out var outputText) && outputText.ValueKind == JsonValueKind.String)
             return outputText.GetString() ?? string.Empty;
+
+        if (root.TryGetProperty("candidates", out var candidates) && candidates.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var candidate in candidates.EnumerateArray())
+            {
+                if (!candidate.TryGetProperty("content", out var candidateContent) || !candidateContent.TryGetProperty("parts", out var parts)) continue;
+                var candidateTexts = ExtractTextParts(parts);
+                if (candidateTexts.Count > 0) return string.Join("", candidateTexts);
+            }
+        }
 
         if (!root.TryGetProperty("steps", out var steps) || steps.ValueKind != JsonValueKind.Array)
             return string.Empty;
@@ -90,8 +104,4 @@ public sealed class GeminiAssistantService(HttpClient http, IConfiguration confi
         }
         return texts.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
     }
-
-    private static string DemoAnswer(string message) => message.Contains("APA", StringComparison.OrdinalIgnoreCase)
-        ? "Modo demostración: revisaré coherencia, citas en el texto y referencias según APA 7. Pega el contenido que deseas revisar."
-        : "Modo demostración: puedo ayudarte a comprender la consigna, crear una estructura y organizar un plan de trabajo. Configura GEMINI__APIKEY para obtener respuestas generadas por Gemini.";
 }

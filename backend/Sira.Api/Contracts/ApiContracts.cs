@@ -1,6 +1,11 @@
 namespace Sira.Api.Contracts;
 
 public sealed record LoginRequest(string Identifier, string Password, string? Role);
+public sealed record TwoFactorChallengeResponse(string ChallengeId, bool RequiresSetup, DateTimeOffset ExpiresAt);
+public sealed record TwoFactorSetupRequest(string ChallengeId);
+public sealed record TwoFactorSetupResponse(string Secret, string OtpAuthUri);
+public sealed record TwoFactorVerifyRequest(string ChallengeId, string Code);
+public sealed record BootstrapAdminRequest(string InstitutionalCode, string FullName, string Email, string Password);
 public sealed record UserResponse(int Id, string InstitutionalCode, string FullName, string Email, string Role, string? Career, string? Cycle);
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, UserResponse User);
 public sealed record CourseResponse(int Id, string Code, string Name, string Teacher, string Schedule, int Progress, string Color, int PendingTasks, string Description, string Classroom, int Credits, int Materials, string NextClass);
@@ -10,7 +15,20 @@ public sealed record CalendarEventResponse(int Id, string Title, DateOnly Date, 
 public sealed record MaterialResponse(int Id, int CursoId, string Titulo, string Tipo, string Fecha, string Url, string Descripcion);
 public sealed record MessageResponse(int Id, string Remitente, string Asunto, string Contenido, string Fecha, bool Leido, string Tipo);
 public sealed record SendMessageRequest(string Recipient, string Content, string? Subject);
-public sealed record AiChatRequest(string Message, int? CourseId);
-public sealed record AiChatResponse(string Answer, string? ResponseId, string Model, bool IsDemo = false);
+public sealed record AiChatRequest(string Message, int? CourseId, bool Fast = true);
+public sealed record AiChatResponse(string Answer, string? ResponseId, string Model);
 public sealed record CreateTaskRequest(int CourseId, string Title, string Description, DateTimeOffset DueAt, decimal MaxScore);
 public sealed record SubmitTaskRequest(string FileUrl);
+public sealed record CreateUserRequest(string InstitutionalCode, string FullName, string Email, string Password, string Role, string? Career, string? Cycle);
+public sealed record CreateCourseRequest(string Code, string Name, string Description, string Schedule, string Period, string Classroom, int Credits, int TeacherId);
+public sealed record EnrollmentRequest(int StudentId, int CourseId);
+public sealed record RiskThresholdRequest(decimal ModerateAverage, decimal HighAverage, decimal ModerateAttendance, decimal HighAttendance, decimal ModerateTrendDrop, decimal HighTrendDrop, int ModerateRiskCourses, int HighRiskCourses);
+public sealed record GradeRequest(int StudentId, int CourseId, string Evaluation, decimal Score, decimal MaxScore, decimal Weight, DateTimeOffset? RecordedAt);
+public sealed record AttendanceRequest(int StudentId, int CourseId, DateOnly ClassDate, bool Present);
+public sealed record RecommendationRequest(int StudentId, int? CourseId, string Type, string Title, string Description);
+public sealed record RecommendationStatusRequest(string Status, DateTimeOffset? PostponedUntil);
+public sealed record TutoringSlotRequest(int? CourseId, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string Location);
+public sealed record TutoringStatusRequest(string Status, string? Notes);
+public sealed record StudyPlanRequest(DateOnly WeekStart, string? Focus);
+public sealed record StudyPlanStatusRequest(string Status);
+public sealed record CreateMaterialRequest(int CourseId, string Title, string Type, string Url, string Description, string? Content = null);

@@ -16,25 +16,31 @@ public sealed class CoursesController(SiraDbContext db) : ControllerBase
     {
         var userId = User.UserId(); var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
         var query = AccessibleCourses(userId, role);
-        var courses = await query.OrderBy(x => x.Name).ToListAsync(cancellationToken);
-        return Ok(courses.Select(ToResponse));
+        var now = DateTimeOffset.UtcNow;
+        return Ok(await query.OrderBy(x => x.Name).Select(x => new CourseResponse(
+            x.Id, x.Code, x.Name, x.Teacher.FullName, x.Schedule, x.Progress, x.Color,
+            x.Assignments.Count(a => a.DueAt > now), x.Description, x.Classroom, x.Credits,
+            x.Materials.Count, x.NextClass)).ToListAsync(cancellationToken));
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CourseResponse>> Get(int id, CancellationToken cancellationToken)
     {
         var userId = User.UserId(); var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-        var course = await AccessibleCourses(userId, role).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        return course is null ? NotFound() : Ok(ToResponse(course));
+        var now = DateTimeOffset.UtcNow;
+        var course = await AccessibleCourses(userId, role).Where(x => x.Id == id).Select(x => new CourseResponse(
+            x.Id, x.Code, x.Name, x.Teacher.FullName, x.Schedule, x.Progress, x.Color,
+            x.Assignments.Count(a => a.DueAt > now), x.Description, x.Classroom, x.Credits,
+            x.Materials.Count, x.NextClass)).SingleOrDefaultAsync(cancellationToken);
+        return course is null ? NotFound() : Ok(course);
     }
 
     private IQueryable<CourseEntity> AccessibleCourses(int userId, string? role)
     {
-        var query = db.Courses.AsNoTracking().Include(x => x.Teacher).Include(x => x.Assignments).Include(x => x.Materials).AsQueryable();
+        var query = db.Courses.AsNoTracking().AsQueryable();
         if (role == UserRoles.Student) query = query.Where(x => x.Enrollments.Any(e => e.UserId == userId));
         if (role == UserRoles.Teacher) query = query.Where(x => x.TeacherId == userId);
         return query;
     }
 
-    private static CourseResponse ToResponse(CourseEntity x) => new(x.Id, x.Code, x.Name, x.Teacher.FullName, x.Schedule, x.Progress, x.Color, x.Assignments.Count(a => a.DueAt > DateTimeOffset.UtcNow), x.Description, x.Classroom, x.Credits, x.Materials.Count, x.NextClass);
 }

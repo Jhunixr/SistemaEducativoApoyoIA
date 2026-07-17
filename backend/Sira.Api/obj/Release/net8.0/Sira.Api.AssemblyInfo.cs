@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Sira.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+39b8bd3f623d4813e2a59d2346fc771ea6944584")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1a43607612444543688c73cf7a45d5428b56ef69")]
 [assembly: System.Reflection.AssemblyProductAttribute("Sira.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Sira.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

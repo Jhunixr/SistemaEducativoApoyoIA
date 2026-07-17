@@ -16,7 +16,7 @@ public sealed class TasksController(SiraDbContext db, DatabaseFunctionService da
     public async Task<ActionResult<IReadOnlyList<TaskResponse>>> GetAll(CancellationToken cancellationToken)
     {
         var userId = User.UserId(); var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-        var query = db.Assignments.AsNoTracking().Include(x => x.Course).Include(x => x.Submissions).AsQueryable();
+        var query = db.Assignments.AsNoTracking().Include(x => x.Course).Include(x => x.Submissions.Where(x => x.StudentId == userId)).AsQueryable();
         if (role == UserRoles.Student) query = query.Where(x => x.Course.Enrollments.Any(e => e.UserId == userId));
         if (role == UserRoles.Teacher) query = query.Where(x => x.Course.TeacherId == userId);
         var tasks = await query.OrderBy(x => x.DueAt).ToListAsync(cancellationToken);
@@ -45,6 +45,8 @@ public sealed class TasksController(SiraDbContext db, DatabaseFunctionService da
     public async Task<IActionResult> Submit(int id, SubmitTaskRequest request, CancellationToken cancellationToken)
     {
         var userId = User.UserId();
+        if (string.IsNullOrWhiteSpace(request.FileUrl) || !request.FileUrl.StartsWith($"{userId}/{id}/", StringComparison.Ordinal) || !new[] { ".pdf", ".docx", ".pptx" }.Contains(Path.GetExtension(request.FileUrl), StringComparer.OrdinalIgnoreCase))
+            return BadRequest(new { message = "La entrega debe referenciar un archivo privado cargado para esta tarea." });
         try
         {
             await databaseFunctions.SubmitAssignmentAsync(id, userId, request.FileUrl, cancellationToken);

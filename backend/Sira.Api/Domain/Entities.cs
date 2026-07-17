@@ -18,6 +18,8 @@ public sealed class UserEntity
     public string? Career { get; set; }
     public string? Cycle { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool TwoFactorEnabled { get; set; }
+    public string? TwoFactorSecretProtected { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public ICollection<EnrollmentEntity> Enrollments { get; set; } = [];
     public ICollection<CourseEntity> TaughtCourses { get; set; } = [];
@@ -105,6 +107,7 @@ public sealed class MaterialEntity
     public DateOnly PublishedAt { get; set; }
     public string Url { get; set; } = "#";
     public string Description { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
 }
 
 public sealed class MessageEntity

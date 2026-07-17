@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.ResponseCompression;
 using Sira.Api.Data;
 using Sira.Api.Services;
 
@@ -15,17 +16,31 @@ var connectionString = builder.Configuration.GetConnectionString("SiraDatabase")
 
 builder.Services.AddDbContext<SiraDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/json"]);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddHttpClient<GeminiAssistantService>(client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
-    client.Timeout = TimeSpan.FromSeconds(60);
+    client.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("Gemini:TimeoutSeconds", 35));
 });
+builder.Services.AddHttpClient<SupabaseStorageService>();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<AcademicContextService>();
 builder.Services.AddScoped<AssistantPromptBuilder>();
 builder.Services.AddScoped<DatabaseFunctionService>();
+builder.Services.AddScoped<RiskService>();
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddHostedService<DatabaseWarmupService>();
+builder.Services.AddSingleton<TwoFactorService>();
+builder.Services.AddSingleton<TwoFactorChallengeStore>();
+builder.Services.AddSingleton<GeminiUsageGuard>();
+builder.Services.AddSingleton<AcademicTopicPolicy>();
+builder.Services.AddHttpContextAccessor();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Configure Jwt__Key con al menos 32 caracteres.");
@@ -73,20 +88,12 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseResponseCompression();
 app.UseCors("AngularLocal");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
-
-if (app.Configuration.GetValue("Database:Initialize", true))
-{
-    await using var scope = app.Services.CreateAsyncScope();
-    var database = scope.ServiceProvider.GetRequiredService<SiraDbContext>();
-    await database.Database.EnsureCreatedAsync();
-    await DatabaseFunctionInstaller.InstallAsync(database);
-    await DatabaseSeeder.SeedAsync(database);
-}
 
 await app.RunAsync();
 
