@@ -215,37 +215,11 @@ export class CourseDetailComponent implements OnInit {
     { label: 'Zoom', key: 'zoom' },
   ];
 
-  contenidoItems = [
-    { titulo: 'Introducción a Business Intelligence', descripcion: 'Fundamentos de BI, arquitectura de datos, y el rol del analista en la toma de decisiones estratégicas basadas en datos.', expanded: false },
-    { titulo: 'Modelado Dimensional', descripcion: 'Esquemas estrella y copo de nieve, tablas de hechos y dimensiones, y diseño óptimo para Data Warehouses.', expanded: false },
-    { titulo: 'Visualización de Datos', descripcion: 'Principios de visualización, selección de gráficos según el tipo de dato, y creación de dashboards interactivos.', expanded: false },
-    { titulo: 'Power BI Avanzado', descripcion: 'DAX avanzado, segmentaciones dinámicas, drill-through, y publicación de reportes en el servicio Power BI.', expanded: false },
-  ];
-
-  evaluaciones = [
-    { nombre: 'Examen Parcial', fecha: '15/08/2026', tipo: 'Examen', peso: '30%' },
-    { nombre: 'Trabajo Práctico', fecha: '22/08/2026', tipo: 'Práctico', peso: '40%' },
-    { nombre: 'Participación en clase', fecha: 'Permanente', tipo: 'Continua', peso: '30%' },
-  ];
-
-  foros = [
-    { titulo: '¿Cómo aplicas BI en tu día a día?', autor: 'Mg. Carlos Mendoza', respuestas: 12, ultimaActividad: '10/07/2026' },
-    { titulo: 'Dudas sobre modelado dimensional', autor: 'Estudiante A', respuestas: 8, ultimaActividad: '08/07/2026' },
-    { titulo: 'Recursos adicionales: Power BI', autor: 'Mg. Carlos Mendoza', respuestas: 5, ultimaActividad: '05/07/2026' },
-  ];
-
-  notas = [
-    { evaluacion: 'Examen Parcial', peso: '30%', nota: '16', estado: 'Aprobado' },
-    { evaluacion: 'Trabajo Práctico 1', peso: '20%', nota: '18', estado: 'Aprobado' },
-    { evaluacion: 'Trabajo Práctico 2', peso: '20%', nota: '—', estado: 'Pendiente' },
-    { evaluacion: 'Participación', peso: '15%', nota: '15', estado: 'Aprobado' },
-    { evaluacion: 'Examen Final', peso: '15%', nota: '—', estado: 'Pendiente' },
-  ];
-
-  anuncios = [
-    { titulo: 'Bienvenida al ciclo 2026-II', fecha: '01/07/2026', contenido: 'Bienvenidos al curso de Inteligencia de Negocios. Este ciclo trabajaremos con herramientas modernas de BI y proyectos prácticos. Revisen el sílabo para más detalles.', docente: 'Mg. Carlos Mendoza' },
-    { titulo: 'Cambio de horario para prácticas', fecha: '05/07/2026', contenido: 'Las sesiones de práctica se trasladan a los días viernes de 2:00 pm a 4:00 pm a partir de la tercera semana. Agende su horario.', docente: 'Coordinación Académica' },
-  ];
+  contenidoItems: any[] = [];
+  evaluaciones: any[] = [];
+  foros: any[] = [];
+  notas: any[] = [];
+  anuncios: any[] = [];
 
   constructor(private route: ActivatedRoute, private router: Router, private academicData: AcademicDataService) {}
 

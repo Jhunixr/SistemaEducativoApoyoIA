@@ -32,16 +32,16 @@ import { AuthService } from '../../core/services/auth.service';
 
           <div class="metric-row">
             <div class="metric">
-              <strong>6</strong>
-              <span>Cursos</span>
+              <strong>JWT</strong>
+              <span>Sesiones</span>
             </div>
             <div class="metric">
-              <strong>24/7</strong>
-              <span>SIRA-IA</span>
+              <strong>2FA</strong>
+              <span>Seguridad</span>
             </div>
             <div class="metric">
-              <strong>90%</strong>
-              <span>Avance</span>
+              <strong>IA</strong>
+              <span>Apoyo</span>
             </div>
           </div>
         </aside>
@@ -58,15 +58,15 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
           </div>
 
-          <form class="login-form" (ngSubmit)="onLogin()">
+          <form class="login-form" (ngSubmit)="submit()">
+            <ng-container *ngIf="phase === 'credentials'; else twoFactorStep">
             <div class="field">
               <label for="codigo">Código</label>
               <div class="control">
                 <i class="pi pi-user"></i>
-                <input id="codigo" name="codigo" type="text" pInputText [(ngModel)]="codigo" placeholder="U22345678" autocomplete="username" />
+                <input id="codigo" name="codigo" type="text" pInputText [(ngModel)]="codigo" placeholder="Tu código institucional" autocomplete="username" />
               </div>
             </div>
-
             <div class="field">
               <label for="password">Contraseña</label>
               <div class="control password-control">
@@ -96,23 +96,34 @@ import { AuthService } from '../../core/services/auth.service';
                 </select>
               </div>
             </div>
+            </ng-container>
+
+            <ng-template #twoFactorStep>
+              <div class="two-factor-box" *ngIf="requiresSetup">
+                <strong>Configura el 2FA obligatorio</strong>
+                <p>Agrega una cuenta TOTP en Google Authenticator, Microsoft Authenticator, Authy u otra aplicación usando esta clave:</p>
+                <code>{{ setupSecret }}</code>
+                <a [href]="otpAuthUri">Abrir en una aplicación compatible</a>
+              </div>
+              <div class="field">
+                <label for="totpCode">Código de 6 dígitos</label>
+                <div class="control"><i class="pi pi-shield"></i><input id="totpCode" name="totpCode" pInputText [(ngModel)]="totpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></div>
+              </div>
+              <button type="button" class="back-link" (click)="backToCredentials()">Volver al inicio de sesión</button>
+            </ng-template>
 
             <p-message *ngIf="error" severity="error" [text]="error" styleClass="error-msg"></p-message>
 
             <button
               pButton
               type="submit"
-              label="Iniciar sesión"
+              [label]="phase === 'credentials' ? 'Continuar' : 'Verificar 2FA'"
               icon="pi pi-arrow-right"
               iconPos="right"
               class="submit-btn"
               [loading]="loading"
             ></button>
 
-            <div class="demo-hint">
-              <i class="pi pi-info-circle"></i>
-              <span>Demo: <strong>U22345678</strong> / <strong>123456</strong></span>
-            </div>
           </form>
         </section>
       </section>
@@ -126,33 +137,64 @@ import { AuthService } from '../../core/services/auth.service';
     }
 
     .login-page {
-      min-height: 100vh;
+      height: 100vh;
       display: grid;
-      place-items: center;
-      padding: 24px;
+      place-items: stretch;
     }
 
     .login-card {
-      width: min(100%, 920px);
-      min-height: 560px;
+      width: 100%;
+      height: 100vh;
       display: grid;
       grid-template-columns: minmax(300px, 0.95fr) minmax(360px, 1fr);
       background: #fff;
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
     }
 
     .brand-panel {
+      position: relative;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 28px;
-      padding: 32px;
-      background: linear-gradient(135deg, #0f1a3e, #1a2d6d);
+      justify-content: center;
+      gap: 48px;
+      padding: 64px;
+      background: linear-gradient(135deg, #0f1a3e, #1a2d6d 55%, #24327a);
       color: #fff;
+      overflow: hidden;
+    }
+
+    .brand-panel::before,
+    .brand-panel::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .brand-panel::before {
+      width: 520px;
+      height: 520px;
+      top: -220px;
+      right: -180px;
+      background: radial-gradient(circle at center, rgba(255,66,90,0.20), transparent 70%);
+    }
+
+    .brand-panel::after {
+      width: 420px;
+      height: 420px;
+      bottom: -200px;
+      left: -140px;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.08), transparent 70%);
+    }
+
+    .brand-panel > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-top {
+      margin-bottom: -8px;
     }
 
     .brand-top,
@@ -208,7 +250,7 @@ import { AuthService } from '../../core/services/auth.service';
     }
 
     .brand-copy {
-      max-width: 340px;
+      max-width: 420px;
       min-width: 0;
     }
 
@@ -227,32 +269,41 @@ import { AuthService } from '../../core/services/auth.service';
     }
 
     .brand-copy h2 {
-      max-width: 13ch;
-      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      max-width: 15ch;
+      font-size: clamp(1.8rem, 3.4vw, 2.6rem);
       font-weight: 800;
-      line-height: 1.1;
+      line-height: 1.15;
     }
 
     .brand-copy p {
-      margin: 14px 0 0;
+      margin: 16px 0 0;
+      max-width: 38ch;
       color: rgba(255,255,255,0.74);
-      font-size: 0.9rem;
-      line-height: 1.55;
+      font-size: 0.98rem;
+      line-height: 1.6;
     }
 
     .metric-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 12px;
+      max-width: 420px;
     }
 
     .metric {
       min-width: 0;
-      padding: 12px 10px;
-      border-radius: 10px;
-      background: rgba(255,255,255,0.10);
+      padding: 16px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
       border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(6px);
       text-align: center;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .metric:hover {
+      background: rgba(255,255,255,0.14);
+      transform: translateY(-2px);
     }
 
     .metric strong,
@@ -277,20 +328,28 @@ import { AuthService } from '../../core/services/auth.service';
       min-width: 0;
       display: flex;
       flex-direction: column;
+      align-items: center;
       justify-content: center;
-      padding: 36px;
+      padding: 48px;
+      background: #fff;
+    }
+
+    .form-heading,
+    .login-form {
+      width: 100%;
+      max-width: 420px;
     }
 
     .form-heading {
       justify-content: space-between;
-      padding-bottom: 18px;
+      padding-bottom: 20px;
       border-bottom: 1px solid var(--border-color);
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
 
     .form-heading h2 {
       color: var(--text-primary);
-      font-size: 1.35rem;
+      font-size: 1.5rem;
       font-weight: 800;
       line-height: 1.2;
     }
@@ -356,14 +415,19 @@ import { AuthService } from '../../core/services/auth.service';
     .control select {
       width: 100%;
       min-width: 0;
-      height: 42px;
-      border-radius: 8px;
+      height: 44px;
+      border-radius: 10px;
       border: 1px solid var(--border-color);
-      background: #fff;
+      background: #f8fafc;
       color: var(--text-primary);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .control input:hover,
+    .control select:hover {
+      border-color: #cbd5e1;
     }
 
     .control input {
@@ -443,6 +507,10 @@ import { AuthService } from '../../core/services/auth.service';
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    .two-factor-box { padding: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: #f8fafc; display: grid; gap: 8px; font-size: .82rem; }
+    .two-factor-box p { margin: 0; color: var(--text-secondary); line-height: 1.45; }
+    .two-factor-box code { padding: 10px; border-radius: 6px; background: #e2e8f0; font-size: .9rem; letter-spacing: .08em; overflow-wrap: anywhere; }
+    .back-link { border: 0; background: transparent; color: var(--color-blue); cursor: pointer; padding: 0; text-align: left; }
 
     @media (max-width: 820px) {
       .login-page {
@@ -542,9 +610,15 @@ import { AuthService } from '../../core/services/auth.service';
   `]
 })
 export class LoginComponent {
-  codigo = 'U22345678';
-  password = '123456';
+  codigo = '';
+  password = '';
   rol = 'Estudiante';
+  phase: 'credentials' | 'twoFactor' = 'credentials';
+  challengeId = '';
+  requiresSetup = false;
+  setupSecret = '';
+  otpAuthUri = '';
+  totpCode = '';
   loading = false;
   error = '';
 
@@ -553,17 +627,35 @@ export class LoginComponent {
     private router: Router
   ) {}
 
-  onLogin(): void {
+  submit(): void {
+    if (this.phase === 'credentials') this.startLogin(); else this.verifyTwoFactor();
+  }
+
+  private startLogin(): void {
     this.error = '';
     this.loading = true;
-
-    this.authService.login(this.codigo, this.password, this.rol).subscribe(success => {
-      this.loading = false;
-      if (success) {
-        this.router.navigate(['/dashboard']);
-      } else {
-        this.error = 'Credenciales incorrectas. Verifica tu código, contraseña y rol.';
-      }
+    this.authService.startLogin(this.codigo, this.password, this.rol).subscribe({
+      next: result => {
+        if (result.status === 'authenticated') { this.loading = false; this.router.navigate(['/dashboard']); return; }
+        const challenge = result.challenge;
+        this.challengeId = challenge.challengeId; this.requiresSetup = challenge.requiresSetup; this.phase = 'twoFactor';
+        if (!challenge.requiresSetup) { this.loading = false; return; }
+        this.authService.setupTwoFactor(challenge.challengeId).subscribe({
+          next: setup => { this.setupSecret = setup.secret; this.otpAuthUri = setup.otpAuthUri; this.loading = false; },
+          error: error => { this.error = error.message; this.loading = false; }
+        });
+      },
+      error: error => { this.error = error.message; this.loading = false; }
     });
   }
+
+  private verifyTwoFactor(): void {
+    this.error = ''; this.loading = true;
+    this.authService.verifyTwoFactor(this.challengeId, this.totpCode).subscribe({
+      next: () => { this.loading = false; this.router.navigate(['/dashboard']); },
+      error: error => { this.error = error.message; this.loading = false; }
+    });
+  }
+
+  backToCredentials(): void { this.phase = 'credentials'; this.challengeId = ''; this.totpCode = ''; this.setupSecret = ''; this.otpAuthUri = ''; this.error = ''; }
 }

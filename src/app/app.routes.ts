@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: 'library', loadComponent: () => import('./pages/library/library.component').then(m => m.LibraryComponent) },
       { path: 'mail', loadComponent: () => import('./pages/mail/mail.component').then(m => m.MailComponent) },
       { path: 'settings', loadComponent: () => import('./pages/settings/settings.component').then(m => m.SettingsComponent) }
+      ,{ path: 'sira', loadComponent: () => import('./pages/sira-center/sira-center.component').then(m => m.SiraCenterComponent) }
     ]
   },
   { path: '**', redirectTo: 'login' }

@@ -1,12 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, map, shareReplay, tap } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { Curso, Material } from '../models/course.model';
 import { Tarea } from '../models/task.model';
 import { EventoCalendario } from '../models/calendar-event.model';
 import { Mensaje } from '../models/message.model';
-import { CALENDARIO, CURSOS, MATERIALES, MENSAJES, TAREAS } from '../../shared/mocks/data';
 
 interface ApiCourse {
   id: number;
@@ -49,10 +48,16 @@ interface ApiCalendarEvent {
 
 @Injectable({ providedIn: 'root' })
 export class AcademicDataService {
+  private courses$?: Observable<Curso[]>;
+  private tasks$?: Observable<Tarea[]>;
+  private calendar$?: Observable<EventoCalendario[]>;
+  private materials$?: Observable<Material[]>;
+  private messages$?: Observable<Mensaje[]>;
+
   constructor(private http: HttpClient) {}
 
   getCourses(): Observable<Curso[]> {
-    return this.http.get<ApiCourse[]>(`${API_URL}/courses`).pipe(
+    return this.courses$ ??= this.http.get<ApiCourse[]>(`${API_URL}/courses`).pipe(
       map(items => items.map(item => ({
         id: item.id,
         nombre: item.name,
@@ -67,7 +72,7 @@ export class AcademicDataService {
         materiales: item.materials ?? 0,
         descripcion: item.description
       }))),
-      catchError(() => of([...CURSOS]))
+      shareReplay({ bufferSize: 1, refCount: false })
     );
   }
 
@@ -76,7 +81,7 @@ export class AcademicDataService {
   }
 
   getTasks(): Observable<Tarea[]> {
-    return this.http.get<ApiTask[]>(`${API_URL}/tasks`).pipe(
+    return this.tasks$ ??= this.http.get<ApiTask[]>(`${API_URL}/tasks`).pipe(
       map(items => items.map(item => ({
         id: item.id,
         cursoId: item.courseId,
@@ -90,14 +95,13 @@ export class AcademicDataService {
         rubrica: item.rubric ?? [],
         archivoSimulado: item.suggestedFileName ?? 'entrega.pdf'
       }))),
-      catchError(() => of([...TAREAS]))
+      shareReplay({ bufferSize: 1, refCount: false })
     );
   }
 
   submitTask(id: number, fileUrl: string): Observable<boolean> {
     return this.http.post<void>(`${API_URL}/tasks/${id}/submit`, { fileUrl }).pipe(
-      map(() => true),
-      catchError(() => of(false))
+      tap(() => this.tasks$ = undefined), map(() => true)
     );
   }
 
@@ -105,19 +109,16 @@ export class AcademicDataService {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<{ fileUrl: string }>(`${API_URL}/files/task/${taskId}`, form).pipe(
-      map(response => response.fileUrl),
-      catchError(() => of(null))
+      map(response => response.fileUrl)
     );
   }
 
   getMaterials(): Observable<Material[]> {
-    return this.http.get<Material[]>(`${API_URL}/materials`).pipe(
-      catchError(() => of([...MATERIALES]))
-    );
+    return this.materials$ ??= this.http.get<Material[]>(`${API_URL}/materials`).pipe(shareReplay({ bufferSize: 1, refCount: false }));
   }
 
   getCalendar(): Observable<EventoCalendario[]> {
-    return this.http.get<ApiCalendarEvent[]>(`${API_URL}/calendar`).pipe(
+    return this.calendar$ ??= this.http.get<ApiCalendarEvent[]>(`${API_URL}/calendar`).pipe(
       map(items => items.map(item => ({
         id: item.id,
         titulo: item.title,
@@ -127,21 +128,23 @@ export class AcademicDataService {
         curso: item.course,
         descripcion: item.description ?? ''
       }))),
-      catchError(() => of([...CALENDARIO]))
+      shareReplay({ bufferSize: 1, refCount: false })
     );
   }
 
   getMessages(): Observable<Mensaje[]> {
-    return this.http.get<Mensaje[]>(`${API_URL}/messages`).pipe(
-      catchError(() => of([...MENSAJES]))
-    );
+    return this.messages$ ??= this.http.get<Mensaje[]>(`${API_URL}/messages`).pipe(shareReplay({ bufferSize: 1, refCount: false }));
   }
 
   sendMessage(recipient: string, content: string, subject = 'Mensaje desde SIRA'): Observable<boolean> {
     return this.http.post<void>(`${API_URL}/messages`, { recipient, content, subject }).pipe(
-      map(() => true),
-      catchError(() => of(false))
+      tap(() => this.messages$ = undefined), map(() => true)
     );
+  }
+
+  invalidate(): void {
+    this.courses$ = undefined; this.tasks$ = undefined; this.calendar$ = undefined;
+    this.materials$ = undefined; this.messages$ = undefined;
   }
 
   private taskStatus(status: string): Tarea['estado'] {

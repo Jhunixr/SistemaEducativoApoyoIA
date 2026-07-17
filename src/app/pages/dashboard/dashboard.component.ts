@@ -46,7 +46,7 @@ interface WeeklyActivity {
             </select>
           </div>
           <div class="course-grid">
-            <div class="course-card" *ngFor="let curso of courses">
+            <a class="course-card" *ngFor="let curso of courses" [routerLink]="['/courses', curso.id]" [attr.aria-label]="'Abrir ' + curso.nombre">
               <div class="card-img" [style.background]="getGradient(curso.id)">
                 <span class="card-percent-badge">{{ curso.avance }}%</span>
               </div>
@@ -63,7 +63,7 @@ interface WeeklyActivity {
                   <span class="progress-text">{{ curso.avance }}%</span>
                 </div>
               </div>
-            </div>
+            </a>
           </div>
         </div>
         <div class="content-sidebar">
@@ -121,7 +121,7 @@ interface WeeklyActivity {
     }
     .course-card {
       background: #fff; border-radius: 12px; overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; text-decoration: none; color: inherit;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .course-card:hover {
@@ -187,22 +187,8 @@ interface WeeklyActivity {
 export class DashboardComponent implements OnInit {
   userName = '';
 
-  courses: Course[] = [
-    { id: 1, nombre: 'Inteligencia de Negocios', docente: 'Mg. Carlos Mendoza', avance: 65 },
-    { id: 2, nombre: 'Gestión del Servicio TI', docente: 'Ing. Rosa Huamán', avance: 50 },
-    { id: 3, nombre: 'Seguridad Informática', docente: 'Dr. Alberto Ríos', avance: 40 },
-    { id: 4, nombre: 'Metodología de la Investigación', docente: 'Dra. María López', avance: 80 },
-    { id: 5, nombre: 'Desarrollo de Aplicaciones Web', docente: 'Ing. Pedro Sánchez', avance: 30 },
-    { id: 6, nombre: 'Ética Profesional', docente: 'Mg. Lucía Fernández', avance: 90 }
-  ];
-
-  weeklyActivities: WeeklyActivity[] = [
-    { day: 'Lun', title: 'Análisis de datos con Power BI', time: '10:00 - 12:00', course: 'Inteligencia de Negocios' },
-    { day: 'Mar', title: 'Implementación de ITIL', time: '14:00 - 16:00', course: 'Gestión del Servicio TI' },
-    { day: 'Mié', title: 'Análisis de Vulnerabilidades', time: '09:00 - 11:00', course: 'Seguridad Informática' },
-    { day: 'Jue', title: 'Revisión de marco teórico', time: '15:00 - 17:00', course: 'Metodología de la Investigación' },
-    { day: 'Vie', title: 'Desarrollo de módulo frontend', time: '08:00 - 10:00', course: 'Desarrollo de Aplicaciones Web' }
-  ];
+  courses: Course[] = [];
+  weeklyActivities: WeeklyActivity[] = [];
 
   constructor(private authService: AuthService, private academicData: AcademicDataService) {}
 
@@ -212,6 +198,9 @@ export class DashboardComponent implements OnInit {
       this.courses = courses.map(course => ({
         id: course.id, nombre: course.nombre, docente: course.docente, avance: course.avance
       }));
+    });
+    this.academicData.getCalendar().subscribe(events => {
+      this.weeklyActivities = events.slice(0, 7).map(event => ({ day: event.fecha, title: event.titulo, time: event.hora, course: event.curso }));
     });
   }
 

@@ -306,7 +306,7 @@ export class SettingsComponent implements OnInit {
 
   clearData(): void {
     this.storageService.clear();
-    this.notificationService.add('Datos simulados limpiados', 'success');
+    this.notificationService.add('Preferencias locales limpiadas', 'success');
   }
 
   logout(): void {

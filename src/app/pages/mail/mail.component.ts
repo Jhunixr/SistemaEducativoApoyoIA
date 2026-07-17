@@ -324,31 +324,21 @@ export class MailComponent implements OnInit {
 
   selectContact(contact: any): void {
     this.selectedContact = contact;
+    this.chatMessages = [{ id: contact.id, rol: 'contact', contenido: contact.contenido, fecha: new Date(contact.fecha) }];
   }
 
-  chatMessages = [
-    { id: 1, rol: 'user', contenido: 'Hola, buenos días. Quería consultar sobre la tarea pendiente.', fecha: new Date('2026-07-14T09:00:00') },
-    { id: 2, rol: 'contact', contenido: '¡Hola! Claro, dime en qué necesitas ayuda.', fecha: new Date('2026-07-14T09:02:00') },
-    { id: 3, rol: 'user', contenido: '¿Podría revisar mi avance antes de la entrega final?', fecha: new Date('2026-07-14T09:05:00') },
-    { id: 4, rol: 'contact', contenido: 'Por supuesto, envíame lo que tengas y lo reviso a la brevedad.', fecha: new Date('2026-07-14T09:07:00') },
-  ];
+  chatMessages: Array<{ id: number; rol: string; contenido: string; fecha: Date }> = [];
 
   sendMessage(): void {
     const content = this.inputText.trim();
     if (!content || !this.selectedContact) return;
-    this.chatMessages = [
-      ...this.chatMessages,
-      { id: Date.now(), rol: 'user', contenido: content, fecha: new Date() }
-    ];
-    this.inputText = '';
-    this.academicData.sendMessage(this.selectedContact.remitente, content).subscribe(success => {
-      if (!success) this.notifications.add('Mensaje guardado en esta sesión; la API no está disponible', 'warning');
-    });
+    this.academicData.sendMessage(this.selectedContact.remitente, content).subscribe({ next: () => {
+      this.chatMessages = [...this.chatMessages, { id: Date.now(), rol: 'user', contenido: content, fecha: new Date() }]; this.inputText = '';
+    }, error: () => this.notifications.add('No se pudo enviar el mensaje mediante la API', 'error') });
   }
 
   attachFile(): void {
-    const fileName = `archivo_${(this.attachedFiles.length + 1).toString().padStart(2, '0')}.pdf`;
-    this.attachedFiles = [...this.attachedFiles, fileName];
+    this.notifications.add('Los archivos académicos se entregan desde la sección Tareas', 'info');
   }
 
   removeFile(index: number): void {

@@ -28,6 +28,10 @@ import { ChatMessage } from '../../../core/models/message.model';
           <button class="close-btn" (click)="toggleChat()">\u2715</button>
         </div>
 
+        <div class="chat-sections">
+          <button *ngFor="let section of sections" (click)="selectSection(section.id)" [class.active]="activeSection === section.id">{{ section.label }}</button>
+        </div>
+
         <div class="chat-messages" #scrollContainer>
           <div *ngFor="let msg of messages" class="message" [class.user]="msg.rol === 'user'" [class.assistant]="msg.rol === 'assistant'">
             <div class="message-content">{{ msg.contenido }}</div>
@@ -105,6 +109,9 @@ import { ChatMessage } from '../../../core/models/message.model';
     .header-subtitle { font-size: 0.7rem; opacity: 0.8; }
     .close-btn { background: none; border: none; color: #fff; font-size: 1.1rem; cursor: pointer; opacity: 0.7; padding: 0; line-height: 1; }
     .close-btn:hover { opacity: 1; }
+    .chat-sections { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; border-bottom:1px solid var(--border-color); }
+    .chat-sections button { border:1px solid var(--border-color); background:#fff; border-radius:14px; padding:4px 9px; white-space:nowrap; font-size:.68rem; cursor:pointer; color:var(--text-secondary); }
+    .chat-sections button.active { background:#e8f0ff; border-color:var(--color-blue); color:var(--color-blue); font-weight:600; }
     .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
     .message {
       max-width: 85%; padding: 10px 14px; border-radius: 12px;
@@ -167,12 +174,17 @@ export class AiChatWidgetComponent {
   inputText = '';
   loading = false;
   messages: ChatMessage[] = [];
+  readonly sections = [
+    { id: 'general', label: 'General' }, { id: 'courses', label: 'Cursos' },
+    { id: 'tasks', label: 'Tareas' }, { id: 'planning', label: 'Planificación' }
+  ];
+  activeSection = 'general';
   private msgId = 0;
 
   quickActions = ['Analizar tarea', 'Generar estructura', 'Revisar entrega', 'Plan 30 min', 'Explicar APA'];
 
   constructor(private aiService: AiAssistantService) {
-    this.messages = this.aiService.getHistory();
+    this.messages = this.aiService.getHistory(this.activeSection);
     this.msgId = this.messages.length > 0 ? Math.max(...this.messages.map(m => m.id)) + 1 : 1;
     if (this.messages.length === 0) {
       this.addWelcomeMessage();
@@ -187,11 +199,19 @@ export class AiChatWidgetComponent {
       fecha: new Date()
     };
     this.messages.push(welcome);
-    this.aiService.saveMessage(welcome);
+    this.aiService.saveMessage(welcome, this.activeSection);
   }
 
   toggleChat(): void {
     this.open = !this.open;
+  }
+
+  selectSection(section: string): void {
+    if (this.loading || section === this.activeSection) return;
+    this.activeSection = section;
+    this.messages = this.aiService.getHistory(section);
+    this.msgId = this.messages.length ? Math.max(...this.messages.map(m => m.id)) + 1 : 1;
+    if (!this.messages.length) this.addWelcomeMessage();
   }
 
   sendMessage(): void {
@@ -205,11 +225,11 @@ export class AiChatWidgetComponent {
       fecha: new Date()
     };
     this.messages.push(userMsg);
-    this.aiService.saveMessage(userMsg);
+    this.aiService.saveMessage(userMsg, this.activeSection);
     this.inputText = '';
     this.loading = true;
 
-    this.aiService.getResponse(text).subscribe(response => {
+    this.aiService.getResponse(text).subscribe({ next: response => {
       const assistantMsg: ChatMessage = {
         id: this.msgId++,
         rol: 'assistant',
@@ -217,9 +237,12 @@ export class AiChatWidgetComponent {
         fecha: new Date()
       };
       this.messages.push(assistantMsg);
-      this.aiService.saveMessage(assistantMsg);
+      this.aiService.saveMessage(assistantMsg, this.activeSection);
       this.loading = false;
-    });
+    }, error: error => {
+      const assistantMsg: ChatMessage = { id: this.msgId++, rol: 'assistant', contenido: error.message, fecha: new Date() };
+      this.messages.push(assistantMsg); this.loading = false;
+    } });
   }
 
   sendQuickAction(label: string): void {

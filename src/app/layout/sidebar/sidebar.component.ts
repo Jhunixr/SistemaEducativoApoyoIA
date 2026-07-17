@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
 interface MenuItem {
   label: string;
@@ -155,13 +156,13 @@ export class SidebarComponent {
   @Input() open = false;
   @Output() close = new EventEmitter<void>();
 
-  menuItems: MenuItem[] = [
-    { label: 'Inicio', icon: 'home', route: '/dashboard' },
-    { label: 'Mis cursos', icon: 'book', route: '/courses' },
-    { label: 'Tareas', icon: 'check-square', route: '/tasks' },
-    { label: 'Calendario', icon: 'calendar', route: '/calendar' },
-    { label: 'Biblioteca', icon: 'bookmark', route: '/library' },
-    { label: 'Chat', icon: 'comments', route: '/mail' },
-    { label: 'Ajustes', icon: 'cog', route: '/settings' }
-  ];
+  constructor(private auth: AuthService) {}
+
+  get menuItems(): MenuItem[] {
+    const role = this.auth.user?.rol;
+    const center: MenuItem = { label: role === 'Administrador' ? 'Gestión SIRA' : role === 'Docente' ? 'Seguimiento' : 'Mi riesgo', icon: 'chart-line', route: '/sira' };
+    if (role === 'Administrador') return [{ label: 'Inicio', icon: 'home', route: '/dashboard' }, center, { label: 'Cursos', icon: 'book', route: '/courses' }, { label: 'Ajustes', icon: 'cog', route: '/settings' }];
+    if (role === 'Docente') return [{ label: 'Inicio', icon: 'home', route: '/dashboard' }, center, { label: 'Mis cursos', icon: 'book', route: '/courses' }, { label: 'Calendario', icon: 'calendar', route: '/calendar' }, { label: 'Chat', icon: 'comments', route: '/mail' }, { label: 'Ajustes', icon: 'cog', route: '/settings' }];
+    return [{ label: 'Inicio', icon: 'home', route: '/dashboard' }, center, { label: 'Mis cursos', icon: 'book', route: '/courses' }, { label: 'Tareas', icon: 'check-square', route: '/tasks' }, { label: 'Calendario', icon: 'calendar', route: '/calendar' }, { label: 'Biblioteca', icon: 'bookmark', route: '/library' }, { label: 'Chat', icon: 'comments', route: '/mail' }, { label: 'Ajustes', icon: 'cog', route: '/settings' }];
+  }
 }

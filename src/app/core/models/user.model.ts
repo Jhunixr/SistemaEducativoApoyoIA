@@ -1,7 +1,8 @@
 export interface User {
+  id: number;
   codigo: string;
-  password: string;
   nombre: string;
+  email: string;
   rol: 'Estudiante' | 'Docente' | 'Administrador';
   carrera: string;
   ciclo: string;

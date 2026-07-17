@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { TAREAS } from '../../shared/mocks/data';
 import { Tarea } from '../../core/models/task.model';
 import { NotificationService } from '../../core/services/notification.service';
 import { AcademicDataService } from '../../core/services/academic-data.service';
@@ -478,7 +477,7 @@ import { AiAssistantService } from '../../core/services/ai-assistant.service';
   ],
 })
 export class TasksComponent implements OnInit {
-  currentTask: Tarea = TAREAS[0];
+  currentTask: Tarea = { id: 0, cursoId: 0, cursoNombre: '', titulo: '', descripcion: '', fechaLimite: '', estado: 'Pendiente', tipo: '', peso: 0, rubrica: [], archivoSimulado: '' };
   draftText = '';
   attachedFile: string | null = null;
   selectedFile: File | null = null;
@@ -498,13 +497,11 @@ export class TasksComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const stored = localStorage.getItem('task_delivered_' + this.currentTask.id);
-    this.delivered = stored === 'true';
-    this.academicData.getTasks().subscribe(tasks => {
+    this.academicData.getTasks().subscribe({ next: tasks => {
       if (!tasks.length) return;
       this.currentTask = tasks[0];
-      this.delivered = this.currentTask.estado === 'Entregado' || localStorage.getItem('task_delivered_' + this.currentTask.id) === 'true';
-    });
+      this.delivered = this.currentTask.estado === 'Entregado';
+    }, error: () => this.notificationService.add('No se pudieron cargar las tareas desde la API', 'error') });
   }
 
   submitTask(): void {
@@ -513,30 +510,29 @@ export class TasksComponent implements OnInit {
       return;
     }
     this.submitting = true;
-    this.academicData.uploadTaskFile(this.currentTask.id, this.selectedFile).subscribe(fileUrl => {
+    this.academicData.uploadTaskFile(this.currentTask.id, this.selectedFile).subscribe({ next: fileUrl => {
       if (!fileUrl) {
         this.submitting = false;
         this.notificationService.add('No se pudo cargar el archivo. Verifica la API e inténtalo nuevamente', 'error');
         return;
       }
       this.completeSubmission(fileUrl);
-    });
+    }, error: () => { this.submitting = false; this.notificationService.add('No se pudo cargar el archivo privado', 'error'); } });
   }
 
   private completeSubmission(fileUrl: string): void {
-    this.academicData.submitTask(this.currentTask.id, fileUrl).subscribe(success => {
+    this.academicData.submitTask(this.currentTask.id, fileUrl).subscribe({ next: success => {
       this.submitting = false;
       if (!success) {
         this.notificationService.add('No se pudo registrar la entrega', 'error');
         return;
       }
       this.delivered = true;
-      localStorage.setItem('task_delivered_' + this.currentTask.id, 'true');
       this.currentDate = new Date().toLocaleDateString('es-ES', {
         day: '2-digit', month: '2-digit', year: 'numeric'
       });
       this.notificationService.add('Tarea entregada correctamente', 'success');
-    });
+    }, error: () => { this.submitting = false; this.notificationService.add('No se pudo registrar la entrega', 'error'); } });
   }
 
   onFileSelected(event: Event): void {
@@ -556,10 +552,10 @@ export class TasksComponent implements OnInit {
   generateDraft(): void {
     this.aiLoading = true;
     const prompt = `Crea un borrador académico para la tarea "${this.currentTask.titulo}". Consigna: ${this.currentTask.descripcion}. Señala qué partes debo personalizar.`;
-    this.aiAssistant.getResponse(prompt, this.currentTask.cursoId).subscribe(response => {
+    this.aiAssistant.getResponse(prompt, this.currentTask.cursoId).subscribe({ next: response => {
       this.draftText = response;
       this.aiLoading = false;
-    });
+    }, error: error => { this.aiLoading = false; this.notificationService.add(error.message, 'error'); } });
   }
 
   reviewDraft(): void {
@@ -569,9 +565,9 @@ export class TasksComponent implements OnInit {
     }
     this.aiLoading = true;
     const prompt = `Revisa este borrador para la tarea "${this.currentTask.titulo}" y dame mejoras concretas sin reemplazar mi trabajo:\n\n${this.draftText}`;
-    this.aiAssistant.getResponse(prompt, this.currentTask.cursoId).subscribe(response => {
+    this.aiAssistant.getResponse(prompt, this.currentTask.cursoId).subscribe({ next: response => {
       this.draftText = `${this.draftText}\n\n--- Revisión de SIRA-IA ---\n${response}`;
       this.aiLoading = false;
-    });
+    }, error: error => { this.aiLoading = false; this.notificationService.add(error.message, 'error'); } });
   }
 }
